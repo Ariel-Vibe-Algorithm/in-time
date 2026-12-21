@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M3: חיזוי איחור בהגשת מטלות, השוואת מודלים</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1d1f; --muted: #5f6368; --line: #e3e1dc; --card: #ffffff;
+    --accent: #2f5fd0; --accent-bg: #eef3ff;
+    --red: #c2362f; --red-bg: #fdeceb; --amber: #a86400; --amber-bg: #fff4e0;
+    --green: #237a3b; --green-bg: #e9f6ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a; --fg: #ececec; --muted: #a3a7ad; --line: #34363a; --card: #1f2023;
+      --accent: #8fb0ff; --accent-bg: #222c44;
+      --red: #ff8a80; --red-bg: #3a2120; --amber: #f5b95b; --amber-bg: #3a2e1a;
+      --green: #7fd39a; --green-bg: #1d3324;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.65 "Segoe UI", "Assistant", "Heebo", Arial, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 80px; }
+  header p.lead { font-size: 1.1rem; color: var(--muted); margin-top: 4px; }
+  h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 1.45rem; margin: 56px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h2 .num { color: var(--accent); margin-left: 8px; }
+  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
+  code, .ltr { direction: ltr; unicode-bidi: isolate; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em;
+         background: var(--accent-bg); padding: 1px 5px; border-radius: 4px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: .95rem; margin-top: 16px; }
+  .facts b { color: var(--fg); }
+
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  thead th { font-size: .85rem; color: var(--muted); font-weight: 600; background: var(--bg); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: left; }
+  tr.group td { background: var(--bg); color: var(--muted); font-size: .8rem; font-weight: 600; padding: 5px 12px; }
+  tr.chosen td { background: var(--accent-bg); font-weight: 600; }
+  tr.chosen td:first-child { box-shadow: inset -4px 0 0 var(--accent); }
+  .key { font-weight: 700; }
+  .best { color: var(--green); font-weight: 700; }
+  .note { color: var(--muted); font-size: .9rem; margin-top: 8px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card .label { color: var(--muted); font-size: .85rem; }
+  .card .value { font-size: 1.7rem; font-weight: 700; line-height: 1.2; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .card .sub { font-size: .85rem; color: var(--muted); }
+
+  .callout { background: var(--accent-bg); border-radius: 10px; padding: 14px 18px; margin: 18px 0; }
+  .callout.warn { background: var(--amber-bg); }
+
+  td.ok { color: var(--green); }
+  td.fn { color: var(--red); font-weight: 700; }
+  td.fp { color: var(--amber); font-weight: 700; }
+  tr.row-fn td { background: var(--red-bg); }
+  tr.row-fp td { background: var(--amber-bg); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 6px; vertical-align: 0; }
+  .dot.red { background: var(--red); } .dot.green { background: var(--green); }
+
+  .bar { display: inline-block; height: 10px; border-radius: 3px; background: var(--accent); vertical-align: middle; margin-left: 8px; }
+  ul { padding-right: 22px; } li { margin: 4px 0; }
+  footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>האם המטלה תוגש באיחור? שלושה מודלים מול שני כללים פשוטים</h1>
+  <p class="lead">M3 · מתכנן מטלות עם חיזוי סיכון לאיחור · וייב קודינג עם קלוד, אוניברסיטת אריאל</p>
+  <div class="facts">
+    <span>נתונים: <b>OULAD</b> (האוניברסיטה הפתוחה הבריטית, 2013–2014)</span>
+    <span>אימון: <b>77,591</b> הגשות</span>
+    <span>בדיקה (test): <b>19,117</b> הגשות, מתוכן <b>3,284</b> באיחור (17.2%)</span>
+    <span>קלטים: משקל העבודה, מספר העבודה, קרדיטים, ומה קרה בעבודות הקודמות</span>
+  </div>
+</header>
+
+<!-- ============================== 1 ============================== -->
+<h2><span class="num">1</span>חמישה חוזים, אותו סט בדיקה</h2>
+<p>
+  כל השורות בטבלה נבדקו על אותן 19,117 הגשות בדיוק (<code>data/test.csv</code>). הן שייכות לסטודנטים שהמודלים לא ראו באימון.
+  <b>הטעות היקרה היא פספוס</b> (FN): המטלה מסומנת בירוק, והסטודנט מאחר. <b>אזעקת שווא</b> (FP) זולה יותר: הסטודנט פשוט מתחיל מוקדם יותר.
+  לכן המדד המרכזי הוא <b>recall</b>, כלומר כמה מהמאחרים זוהו. ה-precision צריך להישאר בסביבות 40%, אחרת הסטודנט יפסיק להתייחס לסימון האדום.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>חוזה</th>
+      <th class="n">Recall<br>מאחרים שזוהו</th>
+      <th class="n">Precision<br>צדק כשסימן אדום</th>
+      <th class="n">פספוסים (FN)<br>מאחר שסומן ירוק</th>
+      <th class="n">אזעקות שווא (FP)<br>בזמן שסומן אדום</th>
+      <th class="n">Accuracy</th>
+      <th class="n">F1</th>
+      <th class="n">AUC</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="group"><td colspan="8">בסיס להשוואה</td></tr>
+    <tr>
+      <td>Baseline: "תמיד בזמן"</td>
+      <td class="n">0%</td><td class="n">—</td><td class="n">3,284</td><td class="n">0</td>
+      <td class="n best">82.8%</td><td class="n">0</td><td class="n">—</td>
+    </tr>
+    <tr>
+      <td>הכלל: "כמו בעבודה הקודמת"</td>
+      <td class="n">30.3%</td><td class="n best">41.1%</td><td class="n">2,290</td><td class="n best">1,427</td>
+      <td class="n">80.6%</td><td class="n">0.348</td><td class="n">—</td>
+    </tr>
+    <tr class="group"><td colspan="8">מודלים (הסף נבחר על האימון בלבד)</td></tr>
+    <tr>
+      <td>רגרסיה לוגיסטית <span class="note">(סף 0.56)</span></td>
+      <td class="n">35.9%</td><td class="n">39.7%</td><td class="n">2,105</td><td class="n">1,794</td>
+      <td class="n">79.6%</td><td class="n">0.377</td><td class="n">0.662</td>
+    </tr>
+    <tr>
+      <td>עץ החלטה, עומק 4 <span class="note">(סף 0.55)</span></td>
+      <td class="n">36.5%</td><td class="n">40.8%</td><td class="n">2,086</td><td class="n">1,739</td>
+      <td class="n">80.0%</td><td class="n">0.385</td><td class="n">0.674</td>
+    </tr>
+    <tr class="chosen">
+      <td>Random Forest ← נבחר <span class="note">(סף 0.58)</span></td>
+      <td class="n best">37.4%</td><td class="n">40.4%</td><td class="n best">2,056</td><td class="n">1,814</td>
+      <td class="n">79.8%</td><td class="n best">0.388</td><td class="n best">0.693</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note">
+  "תמיד בזמן" מוביל ב-accuracy כי הוא לא מסמן אף מטלה באדום, ולכן אין לו אף אזעקת שווא. אבל הוא מפספס את כל 3,284 המאחרים.
+  זו הסיבה שאנחנו לא בוחרים לפי accuracy.
+  AUC בודק כמה טוב המודל מדרג סטודנטים לפי סיכון, בלי קשר לסף. לכללים אין סיכוי, רק כן או לא, ולכן אין להם AUC.
+</p>
+
+<!-- ============================== 2 ============================== -->
+<h2><span class="num">2</span>המודל שבחרנו: Random Forest</h2>
+
+<div class="cards">
+  <div class="card"><div class="label">מאחרים שזוהו, מול הכלל</div><div class="value">+234</div><div class="sub">1,228 במקום 994 · recall ‏37.4% במקום 30.3%</div></div>
+  <div class="card"><div class="label">המחיר: אזעקות שווא נוספות</div><div class="value">+387</div><div class="sub">1,814 במקום 1,427</div></div>
+  <div class="card"><div class="label">precision</div><div class="value">40.4%</div><div class="sub">נשאר סביב 40%, כמו שהגדרנו</div></div>
+  <div class="card"><div class="label">AUC</div><div class="value">0.693</div><div class="sub">הגבוה מבין השלושה</div></div>
+</div>
+
+<h3>איך בחרנו, בלי להציץ בבדיקה</h3>
+<ul>
+  <li><b>הכלל קבע את המטרה מראש:</b> recall גבוה ככל האפשר, ו-precision של 40% לפחות. כך הגדרנו ב-<code>baselineNoam.md</code>.</li>
+  <li><b>הסף של כל מודל נבחר על האימון.</b> חילקנו את האימון ל-5 חלקים לפי סטודנט, וכל חלק קיבל ציון ממודל שאומן על ארבעת האחרים. לכל מודל בחרנו את הסף עם ה-recall הכי גבוה שעדיין שומר על precision של 40%.</li>
+  <li><b>גם המודל נבחר על האימון:</b> ל-Random Forest היה שם ה-recall הכי גבוה (38.8%, לעומת 38.0% לעץ ו-37.4% לרגרסיה). רק אחרי הבחירה הרצנו את כולם על הבדיקה, פעם אחת. הסדר נשמר גם שם.</li>
+</ul>
+
+<h3>למה Random Forest, ולמה בזהירות</h3>
+<ul>
+  <li><b>הוא מזהה הכי הרבה מאחרים</b>, והפספוס הוא הטעות היקרה. בנוסף, ה-AUC שלו הגבוה ביותר (0.693): הוא מדרג סיכון טוב יותר גם כשמזיזים את הסף. זה חשוב, כי הלוח צריך שלושה צבעים, ולא רק כן או לא.</li>
+  <li><b>הוא מסתדר עם התאים הריקים בלי למלא אותם.</b> לסטודנט בעבודה הראשונה אין היסטוריה, ולפי ההחלטות שלנו לא ממלאים את התא ב-0. ברגרסיה הלוגיסטית נאלצנו להשלים את התא ולהוסיף עמודה שמסמנת "היה ריק".</li>
+  <li><b>הוא תופס קשרים שאינם בקו ישר:</b> למשל השיא באמצע הסמסטר, והעומס שמשפיע רק מעל 120 קרדיטים (ראינו את שניהם ב-EDA).</li>
+  <li><b>אבל הפער קטן.</b> שלושת המודלים קרובים זה לזה (recall בין 35.9% ל-37.4%), וכולם משפרים את הכלל רק בכמה נקודות. עם 5 קלטים, יש גבול לכמה אפשר להבין על סטודנט. אם נעדיף הסבר שאפשר לצייר, העץ מפסיד רק 0.9 נקודה ב-recall.</li>
+</ul>
+
+<h3>מה המודל למד</h3>
+<p>החשיבות של כל קלט ב-Random Forest (סך הכול 1):</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>קלט</th><th>חשיבות</th></tr></thead>
+  <tbody>
+    <tr><td>שיעור האיחור בעבודות הקודמות (<code>prev_late_rate</code>)</td><td><span class="bar" style="width:170px"></span>0.43</td></tr>
+    <tr><td>העבודה הקודמת הוגשה באיחור (<code>prev_status = late</code>)</td><td><span class="bar" style="width:67px"></span>0.17</td></tr>
+    <tr><td>מספר העבודה בקורס (<code>tma_number</code>)</td><td><span class="bar" style="width:47px"></span>0.12</td></tr>
+    <tr><td>משקל העבודה (<code>weight</code>)</td><td><span class="bar" style="width:42px"></span>0.10</td></tr>
+    <tr><td>העבודה הקודמת הוגשה בזמן (<code>prev_status = on_time</code>)</td><td><span class="bar" style="width:41px"></span>0.10</td></tr>
+    <tr><td>אין עבודה קודמת / העבודה הקודמת לא הוגשה</td><td><span class="bar" style="width:19px"></span>0.05</td></tr>
+    <tr><td>עומס הקרדיטים (<code>studied_credits</code>)</td><td><span class="bar" style="width:13px"></span>0.03</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">
+  ההיסטוריה מכריעה: יותר מ-70% מהחשיבות. זה תואם את מה שמצאנו ב-EDA (41% איחור אחרי איחור, לעומת 14% אחרי הגשה בזמן).
+  והערה על המספר שהמודל מוציא: אימנו אותו עם <code>class_weight="balanced"</code>, כלומר כל איחור קיבל משקל גדול יותר באימון. לכן הציון מנופח: 0.58 הוא סף, ולא "58% סיכוי לאחר".
+</p>
+
+<!-- ============================== 3 ============================== -->
+<h2><span class="num">3</span>מדגם: 30 שורות אקראיות מהבדיקה: מה היה, ומה המודל אמר</h2>
+<p>
+  30 הגשות שנבחרו באקראי (<code>random_state=42</code>) מתוך 19,117 ההגשות בבדיקה. המודל מסמן איחור כשהציון שלו 0.58 ומעלה.
+</p>
+
+<div class="cards">
+  <div class="card"><div class="label">נכון</div><div class="value">23 / 30</div><div class="sub">accuracy ‏76.7%</div></div>
+  <div class="card"><div class="label">באמת איחרו</div><div class="value">5</div><div class="sub">המודל זיהה 0 מהם</div></div>
+  <div class="card"><div class="label">סומנו באדום</div><div class="value">2</div><div class="sub">שתיהן הוגשו בזמן</div></div>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>#</th><th>קורס</th><th>עבודה</th><th>משקל</th><th>קרדיטים</th>
+      <th>העבודה הקודמת</th><th>איחור קודם</th>
+      <th>מה היה</th><th>ציון המודל</th><th>מה המודל אמר</th><th>תוצאה</th>
+    </tr>
+  </thead>
+  <tbody>
+        <tr><td>1</td><td class="ltr">FFF 2013J</td><td>1</td><td>12.5%</td><td>120</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.37</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr class="row-fp"><td>2</td><td class="ltr">DDD 2014B</td><td>6</td><td>20%</td><td>120</td><td>איחור</td><td>80%</td><td>בזמן</td><td>0.80</td><td><span class="dot red"></span>איחור</td><td class="fp">אזעקת שווא</td></tr>
+        <tr class="row-fn"><td>3</td><td class="ltr">DDD 2013J</td><td>4</td><td>20%</td><td>120</td><td>בזמן</td><td>0%</td><td>איחור</td><td>0.44</td><td><span class="dot green"></span>בזמן</td><td class="fn">פספוס</td></tr>
+        <tr><td>4</td><td class="ltr">DDD 2014B</td><td>4</td><td>20%</td><td>60</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.40</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>5</td><td class="ltr">CCC 2014J</td><td>3</td><td>22%</td><td>120</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.51</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>6</td><td class="ltr">BBB 2013J</td><td>1</td><td>5%</td><td>120</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.39</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>7</td><td class="ltr">GGG 2014J</td><td>1</td><td>0%</td><td>30</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.36</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>8</td><td class="ltr">FFF 2014B</td><td>3</td><td>25%</td><td>210</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.56</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>9</td><td class="ltr">BBB 2014B</td><td>6</td><td>18%</td><td>120</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.27</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>10</td><td class="ltr">DDD 2014J</td><td>2</td><td>10%</td><td>60</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.36</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>11</td><td class="ltr">CCC 2014J</td><td>1</td><td>9%</td><td>60</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.43</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>12</td><td class="ltr">CCC 2014B</td><td>2</td><td>22%</td><td>60</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.47</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>13</td><td class="ltr">FFF 2014J</td><td>1</td><td>12.5%</td><td>120</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.37</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>14</td><td class="ltr">FFF 2014J</td><td>5</td><td>25%</td><td>105</td><td>בזמן</td><td>25%</td><td>בזמן</td><td>0.56</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>15</td><td class="ltr">GGG 2013J</td><td>1</td><td>0%</td><td>30</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.36</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>16</td><td class="ltr">FFF 2013B</td><td>4</td><td>25%</td><td>60</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.40</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr class="row-fn"><td>17</td><td class="ltr">CCC 2014J</td><td>2</td><td>22%</td><td>30</td><td>בזמן</td><td>0%</td><td>איחור</td><td>0.46</td><td><span class="dot green"></span>בזמן</td><td class="fn">פספוס</td></tr>
+        <tr class="row-fn"><td>18</td><td class="ltr">FFF 2013J</td><td>2</td><td>12.5%</td><td>60</td><td>בזמן</td><td>0%</td><td>איחור</td><td>0.37</td><td><span class="dot green"></span>בזמן</td><td class="fn">פספוס</td></tr>
+        <tr class="row-fn"><td>19</td><td class="ltr">BBB 2014B</td><td>1</td><td>5%</td><td>60</td><td>אין (ראשונה)</td><td>—</td><td>איחור</td><td>0.36</td><td><span class="dot green"></span>בזמן</td><td class="fn">פספוס</td></tr>
+        <tr><td>20</td><td class="ltr">FFF 2014J</td><td>4</td><td>25%</td><td>60</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.40</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>21</td><td class="ltr">DDD 2013J</td><td>6</td><td>20%</td><td>60</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.28</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>22</td><td class="ltr">BBB 2013B</td><td>1</td><td>5%</td><td>60</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.36</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr class="row-fn"><td>23</td><td class="ltr">FFF 2014J</td><td>2</td><td>12.5%</td><td>60</td><td>בזמן</td><td>0%</td><td>איחור</td><td>0.37</td><td><span class="dot green"></span>בזמן</td><td class="fn">פספוס</td></tr>
+        <tr><td>24</td><td class="ltr">DDD 2014B</td><td>3</td><td>17.5%</td><td>60</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.39</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>25</td><td class="ltr">EEE 2014B</td><td>1</td><td>16%</td><td>60</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.35</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>26</td><td class="ltr">BBB 2014B</td><td>3</td><td>18%</td><td>120</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.51</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>27</td><td class="ltr">DDD 2013B</td><td>6</td><td>15%</td><td>70</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.32</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>28</td><td class="ltr">BBB 2014B</td><td>1</td><td>5%</td><td>120</td><td>אין (ראשונה)</td><td>—</td><td>בזמן</td><td>0.39</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr><td>29</td><td class="ltr">FFF 2014B</td><td>4</td><td>25%</td><td>90</td><td>בזמן</td><td>0%</td><td>בזמן</td><td>0.42</td><td><span class="dot green"></span>בזמן</td><td class="ok">נכון</td></tr>
+        <tr class="row-fp"><td>30</td><td class="ltr">FFF 2014J</td><td>4</td><td>25%</td><td>150</td><td>איחור</td><td>33%</td><td>בזמן</td><td>0.75</td><td><span class="dot red"></span>איחור</td><td class="fp">אזעקת שווא</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">"איחור קודם" = שיעור האיחור בעבודות הקודמות של הסטודנט באותו קורס. "—" = אין היסטוריה: זו העבודה הראשונה.</p>
+
+<!-- ============================== 4 ============================== -->
+<h2><span class="num">4</span>ההסבר שלנו: ה-30 מול המספר על כל הבדיקה</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th></th><th class="n">30 השורות</th><th class="n">כל הבדיקה (19,117)</th></tr></thead>
+  <tbody>
+    <tr><td>Accuracy</td><td class="n">76.7% (23/30)</td><td class="n">79.8%</td></tr>
+    <tr><td class="key">Recall</td><td class="n key">0% (0/5)</td><td class="n key">37.4% (1,228/3,284)</td></tr>
+    <tr><td>Precision</td><td class="n">0% (0/2)</td><td class="n">40.4% (1,228/3,042)</td></tr>
+    <tr><td>שיעור המאחרים</td><td class="n">16.7% (5/30)</td><td class="n">17.2%</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>
+  במבט ראשון, ב-30 השורות המודל נראה חסר תועלת: אף מאחר לא זוהה. אבל זה לא סותר את ה-37.4%. יש לזה שתי סיבות.
+</p>
+
+<h3>סיבה 1: חמישה מאחרים זה מעט מדי כדי למדוד recall</h3>
+<p>
+  ב-30 השורות יש בדיוק 5 מאחרים, כמו שציפינו (17% מ-30). אם המודל באמת תופס 37.4% מהמאחרים,
+  הסיכוי לפספס את כל החמישה הוא 0.626<sup>5</sup>, כלומר <b>בערך 10%</b>. זה לא נדיר.
+  טווח הביטחון (95%) ל-recall שנמדד על 5 מקרים הוא 0% עד 52%, ול-accuracy שנמדד על 30 שורות הוא 58% עד 90%.
+  שני המספרים מכל הבדיקה נמצאים בתוך הטווחים האלה.
+</p>
+
+<h3>סיבה 2: המודל מזהה בעיקר מי שכבר איחר, וכל החמישה הגיעו עם היסטוריה נקייה</h3>
+<p>אותו פירוק, על כל 19,117 ההגשות בבדיקה:</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>העבודה הקודמת</th><th class="n">הגשות</th><th class="n">מאחרים</th><th class="n">המודל זיהה</th><th class="n">Recall</th></tr></thead>
+  <tbody>
+    <tr><td>איחור</td><td class="n">2,114</td><td class="n">863</td><td class="n">848</td><td class="n best">98%</td></tr>
+    <tr><td>לא הוגשה</td><td class="n">307</td><td class="n">131</td><td class="n">128</td><td class="n best">98%</td></tr>
+    <tr><td>בזמן</td><td class="n">11,912</td><td class="n">1,762</td><td class="n">236</td><td class="n">13%</td></tr>
+    <tr><td>אין (עבודה ראשונה)</td><td class="n">4,784</td><td class="n">528</td><td class="n">16</td><td class="n">3%</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li><b>המודל כמעט עיוור למאחרים עם היסטוריה נקייה.</b> הם 70% מכל המאחרים (2,290 מתוך 3,284), והמודל תופס רק מעטים מהם, אלה עם עומס גבוה או באמצע הסמסטר. את ה-37.4% הוא משיג בעיקר מ-30% המאחרים שכבר איחרו קודם.</li>
+  <li><b>ב-30 השורות, כל 5 המאחרים היו עם היסטוריה נקייה:</b> ארבעה אחרי הגשה בזמן, ואחד בעבודה הראשונה. ההסתברות לכך היא 0.70<sup>5</sup>, בערך 17%. הציונים שלהם היו 0.36 עד 0.46, מתחת לסף.</li>
+  <li><b>רק 2 מתוך 30 השורות הגיעו אחרי איחור</b> (6.7%, לעומת 11% בכל הבדיקה), ושתיהן סומנו באדום. שתיהן התבררו כאזעקות שווא. זה לא מפתיע: בכל הבדיקה, 59% ממי שאיחר בעבודה הקודמת מגיש את הבאה בזמן.</li>
+</ul>
+
+<div class="callout">
+  <b>המסקנה:</b> 30 השורות מראות <i>איך</i> המודל חושב. הוא שואל בעיקר "האם איחרת קודם?", ולכן הוא חלש בעבודה הראשונה ומול מי שמאחר בפעם הראשונה.
+  כמה הוא <i>טוב</i>, אפשר לדעת רק מ-19,117 ההגשות. מדגם של 30, עם 5 מקרים חיוביים, משתנה הרבה מהגרלה להגרלה.
+</div>
+
+<div class="callout warn">
+  <b>מה זה אומר למתכנן:</b> בעבודה הראשונה, ולסטודנט חדש בלי היסטוריה, המודל כמעט תמיד יראה ירוק (3% זיהוי).
+  לכן הממשק צריך לומר זאת בגלוי ("אין עדיין מספיק היסטוריה"), במקום להציג ירוק כאילו הוא בטוח.
+  הצבע הצהוב יבוא מציון ביניים, מתחת לסף של 0.58.
+</div>
+
+<footer>
+  נוצר על ידי <code>train_models.py</code> מתוך החלוקה הקבועה של הפרויקט (<code>data/train.csv</code>, ‏<code>data/test.csv</code>, ‏<code>seed=42</code>).
+  המספרים המלאים שמורים ב-<code>docs/results.json</code>, והמודל הנבחר ב-<code>models/model.joblib</code>.
+  <br>
+  הנתונים: Kuzilek J., Hlosta M., Zdrahal Z. <span class="ltr">Open University Learning Analytics dataset</span>. Sci. Data 4:170171 (2017). רישיון CC BY 4.0.
+</footer>
+
+</main>
+</body>
+</html>
