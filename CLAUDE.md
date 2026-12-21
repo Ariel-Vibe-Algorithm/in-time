@@ -54,6 +54,7 @@
 | `make_split.py` | `data/tma_submissions.csv` → `data/train.csv` ו-`data/test.csv`. כבר הורץ. לא מריצים שוב |
 | `train_models.py` | M3: רגרסיה לוגיסטית, עץ החלטה ו-Random Forest מול שני ה-baselines על `data/test.csv`. הסף והמודל נבחרים על האימון. כותב `models/model.joblib` (Random Forest, סף 0.58) ו-`docs/results.json` |
 | `docs/index.html` | עמוד התוצאות של M3 |
+| `m3_honest_check.ipynb` | M3: הבדיקה הכנה. טוענת את `models/model.joblib` בלי לאמן מחדש: הפער בין אימון לבדיקה, ובדיקת דליפה (כולל חישוב מחדש של עמודות ההיסטוריה). מריצים עם Restart & Run All |
 | `summarize_clicks.py` | `studentVle.csv` → `data/clicks_by_day.csv`. צריך להוריד את הקובץ המלא |
 | `docs/` | ההחלטות, מילון העמודות, מסקנות ה-EDA והתוכנית של M2 |
 | `requirements.txt` | גרסאות קבועות. Python 3.13 |
